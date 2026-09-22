@@ -1,0 +1,36 @@
+# ─────────────────────────────────────────────────────────────
+#  Données de la boutique — ne doivent JAMAIS être publiées
+# ─────────────────────────────────────────────────────────────
+# La base contient les noms et numéros de téléphone des clients.
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+Sauvegardes SpeedLinge/
+
+# Secrets (clé de l'application, code MoMo réel, chemins locaux)
+.env
+.env.backup
+.env.production
+
+# ─────────────────────────────────────────────────────────────
+#  Dépendances et fichiers reconstruits par installer.bat
+# ─────────────────────────────────────────────────────────────
+/node_modules
+/vendor
+backend/public/app/
+backend/storage/logs/
+backend/storage/framework/cache/
+backend/storage/framework/sessions/
+backend/storage/framework/views/
+backend/bootstrap/cache/*.php
+
+# ─────────────────────────────────────────────────────────────
+#  Système et éditeurs
+# ─────────────────────────────────────────────────────────────
+Thumbs.db
+.DS_Store
+*.log
+.phpunit.result.cache
+/.idea
+/.fleet

@@ -1,0 +1,97 @@
+{
+  // Terminal → Exécuter la tâche…   (ou Ctrl+Maj+B pour la tâche par défaut)
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "▶ Développement (Laravel + Vite)",
+      "detail": "Lance les deux serveurs. Ouvrez ensuite http://localhost:5173",
+      "dependsOn": ["Serveur Laravel (port 8000)", "Interface Vite (port 5173)"],
+      "dependsOrder": "parallel",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Serveur Laravel (port 8000)",
+      "detail": "API + base SQLite. Accessible aussi depuis la tablette et Tailscale.",
+      "type": "shell",
+      "command": "php artisan serve --host=0.0.0.0 --port=8000",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "dev" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Interface Vite (port 5173)",
+      "detail": "Recharge l'interface à chaque modification. Ne sert qu'au développement.",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "dev" },
+      "problemMatcher": []
+    },
+    {
+      "label": "✔ Tests (serveur)",
+      "detail": "Vérifie que rien n'est cassé : prix, droits, paiements, sauvegarde…",
+      "type": "shell",
+      "command": "php artisan test",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "group": { "kind": "test", "isDefault": true },
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "✔ Vérifier le code (interface)",
+      "detail": "oxlint : signale les erreurs de code React.",
+      "type": "shell",
+      "command": "npm run lint",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "📦 Compiler l'interface pour la boutique",
+      "detail": "OBLIGATOIRE après toute modification de l'interface, sinon la boutique garde l'ancienne version.",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "💾 Sauvegarder la base maintenant",
+      "detail": "Copie dans Documents\\Sauvegardes SpeedLinge",
+      "type": "shell",
+      "command": "php artisan speedlinge:sauvegarder",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "👤 Liste des profils et des codes",
+      "type": "shell",
+      "command": "php artisan speedlinge:employes",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "⚠ EFFACER TOUT et remettre les données de démonstration",
+      "detail": "DÉTRUIT toutes les commandes, clients et stock. Ne jamais lancer sur la base de la boutique.",
+      "type": "shell",
+      "command": "php artisan migrate:fresh --seed",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "⚠ EFFACER TOUT et partir sur une base vide",
+      "detail": "Le vrai départ en boutique : efface tout et ne garde que les tarifs et les 3 profils.",
+      "type": "shell",
+      "command": "php artisan migrate:fresh --seeder=EssentielSeeder",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    }
+  ]
+}

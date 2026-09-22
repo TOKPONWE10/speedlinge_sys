@@ -1,0 +1,8 @@
+{
+  // VS Code les proposera à l'ouverture du projet. Aucune n'est obligatoire.
+  "recommendations": [
+    "bmewburn.vscode-intelephense-client", // PHP : complétion et navigation dans le code Laravel
+    "bradlc.vscode-tailwindcss", // Tailwind : complétion des classes CSS
+    "oxc.oxc-vscode" // oxlint : souligne les erreurs React directement dans l'éditeur
+  ]
+}

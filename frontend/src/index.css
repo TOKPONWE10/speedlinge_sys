@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Orange SpeedLinge — accent principal, boutons d'action */
+  --color-speed-50: #fef5ea;
+  --color-speed-100: #fde7cb;
+  --color-speed-200: #fbcf95;
+  --color-speed: #f4901e;
+  --color-speed-600: #e07c0b;
+  --color-speed-700: #b3620a;
+
+  /* Bleu SpeedLinge — accent secondaire */
+  --color-linge-50: #ebf7fd;
+  --color-linge-100: #cfedfa;
+  --color-linge-200: #a3dcf4;
+  --color-linge: #29abe2;
+  --color-linge-600: #1a8fc3;
+  --color-linge-700: #14709a;
+
+  /* Bleu marine — texte, barre latérale */
+  --color-marine-50: #f3f6fa;
+  --color-marine-100: #e4e9f1;
+  --color-marine-200: #c8d2e0;
+  --color-marine-300: #9aaac0;
+  --color-marine-400: #6a7d9b;
+  --color-marine-500: #455b7d;
+  --color-marine-600: #2d4466;
+  --color-marine-700: #1e3558;
+  --color-marine: #132b4c;
+  --color-marine-900: #0b1c33;
+
+  --color-fond: #f5f7fb;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-fond font-sans text-marine antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+@layer components {
+  .champ {
+    @apply w-full rounded-xl border border-marine-200 bg-white px-4 py-3 text-base text-marine placeholder:text-marine-300 outline-none transition focus:border-linge focus:ring-4 focus:ring-linge-100;
+  }
+
+  .etiquette {
+    @apply mb-1.5 block text-sm font-medium text-marine-600;
+  }
+
+  .carte {
+    @apply rounded-2xl border border-marine-100 bg-white shadow-[0_1px_2px_rgba(19,43,76,0.04)];
+  }
+
+  .chiffres {
+    @apply font-display tabular-nums;
+  }
+}
+
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes secousse {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-8px);
+  }
+  75% {
+    transform: translateX(8px);
+  }
+}
+
+.anim-apparition {
+  animation: apparition 180ms ease-out;
+}
+
+.anim-fondu {
+  animation: fondu 150ms ease-out;
+}
+
+.defilement-fin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-marine-200) transparent;
+}
