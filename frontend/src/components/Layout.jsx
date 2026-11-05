@@ -9,7 +9,7 @@ const NAVIGATION = [
   { to: '/', libelle: 'Tableau de bord', court: 'Accueil', icone: LayoutDashboard, fin: true },
   { to: '/depot', libelle: 'Nouveau dépôt', court: 'Dépôt', icone: PlusCircle },
   { to: '/clients', libelle: 'Clients', court: 'Clients', icone: Users },
-  { to: '/stock', libelle: 'Stock', court: 'Stock', icone: Package },
+  { to: '/stock', libelle: 'Produits', court: 'Produits', icone: Package },
 ]
 
 export const GESTION = [

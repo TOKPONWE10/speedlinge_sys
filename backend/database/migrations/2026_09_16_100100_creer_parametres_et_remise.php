@@ -19,24 +19,10 @@ return new class extends Migration
         Schema::table('commandes', function (Blueprint $table) {
             $table->unsignedInteger('remise')->default(0)->after('total_montant');
         });
-
-        // Consommation automatique : quantité retirée à chaque dépôt, par pièce, ou par livraison.
-        Schema::table('stock_articles', function (Blueprint $table) {
-            $table->decimal('conso_quantite', 10, 2)->nullable()->after('seuil_alerte');
-            $table->enum('conso_base', ['depot', 'piece', 'livraison'])->nullable()->after('conso_quantite');
-        });
-
-        Schema::table('stock_mouvements', function (Blueprint $table) {
-            $table->foreignId('commande_id')->nullable()->after('employe_id')->constrained('commandes')->nullOnDelete();
-        });
     }
 
     public function down(): void
     {
-        Schema::table('stock_mouvements', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('commande_id');
-        });
-        Schema::table('stock_articles', fn (Blueprint $table) => $table->dropColumn(['conso_quantite', 'conso_base']));
         Schema::table('commandes', fn (Blueprint $table) => $table->dropColumn('remise'));
         Schema::dropIfExists('parametres');
     }

@@ -4,29 +4,30 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class StockArticle extends Model
 {
-    protected $fillable = ['nom', 'quantite_actuelle', 'unite', 'seuil_alerte', 'conso_quantite', 'conso_base'];
+    protected $fillable = ['nom'];
 
-    protected $casts = [
-        'quantite_actuelle' => 'float',
-        'seuil_alerte' => 'float',
-        'conso_quantite' => 'float',
-    ];
-
-    public function mouvements(): HasMany
+    public function signalements(): HasMany
     {
-        return $this->hasMany(StockMouvement::class)->orderByDesc('date')->orderByDesc('id');
+        return $this->hasMany(StockSignalement::class)->orderByDesc('signale_le')->orderByDesc('id');
     }
 
-    public function estBas(): bool
+    /** Le signalement en attente de rachat, s'il y en a un. */
+    public function signalement(): HasOne
     {
-        return $this->quantite_actuelle < $this->seuil_alerte;
+        return $this->hasOne(StockSignalement::class)->whereNull('regle_le')->latestOfMany();
     }
 
-    public function scopeBas($query)
+    public function estSignale(): bool
     {
-        return $query->whereColumn('quantite_actuelle', '<', 'seuil_alerte');
+        return $this->signalement !== null;
+    }
+
+    public function scopeSignales($query)
+    {
+        return $query->whereHas('signalements', fn ($q) => $q->whereNull('regle_le'));
     }
 }

@@ -63,7 +63,7 @@ class DatabaseSeeder extends Seeder
                 $statut === 'depose' ? $date : $date->copy()->addHours(min($heures - 1, 20)));
         }
 
-        $this->stock($employes['BS']);
+        $this->stock($employes['FB']);
     }
 
     /** Deux mois d'activité passée (commandes retirées et payées) pour les statistiques. */
@@ -141,32 +141,28 @@ class DatabaseSeeder extends Seeder
         ]);
     }
 
-    private function stock(Employe $proprietaire): void
+    /** Les consommables de la buanderie, dont deux signalés par l'accueil comme se terminant. */
+    private function stock(Employe $accueil): void
     {
-        // [nom, quantité, unité, seuil, consommation automatique, base]
-        $stock = [
-            ['Détergent liquide', 18, 'litres', 5, 0.2, 'depot'],
-            ['Adoucissant', 3.5, 'litres', 4, 0.1, 'depot'],
-            ['Sachets de livraison', 120, 'pièces', 30, 1, 'livraison'],
-            ['Cintres', 45, 'pièces', 20, null, null],
-            ['Détachant', 1, 'flacons', 2, null, null],
-        ];
+        $produits = ['Détergent liquide', 'Adoucissant', 'Sachets de livraison', 'Cintres', 'Détachant'];
 
-        foreach ($stock as [$nom, $quantite, $unite, $seuil, $conso, $base]) {
-            $article = StockArticle::create([
-                'nom' => $nom,
-                'quantite_actuelle' => $quantite,
-                'unite' => $unite,
-                'seuil_alerte' => $seuil,
-                'conso_quantite' => $conso,
-                'conso_base' => $base,
-            ]);
-            $article->mouvements()->create([
-                'type' => 'entree',
-                'quantite' => $quantite,
-                'employe_id' => $proprietaire->id,
-                'date' => now()->subDays(5),
+        foreach ($produits as $nom) {
+            StockArticle::create(['nom' => $nom]);
+        }
+
+        foreach (['Adoucissant' => 6, 'Détachant' => 30] as $nom => $heures) {
+            StockArticle::where('nom', $nom)->first()->signalements()->create([
+                'employe_id' => $accueil->id,
+                'signale_le' => now()->subHours($heures),
             ]);
         }
+
+        // Un signalement déjà réglé : le produit a été racheté la semaine dernière.
+        StockArticle::where('nom', 'Détergent liquide')->first()->signalements()->create([
+            'employe_id' => $accueil->id,
+            'signale_le' => now()->subDays(8),
+            'regle_le' => now()->subDays(7),
+            'regle_par' => Employe::where('role', 'owner')->value('id'),
+        ]);
     }
 }

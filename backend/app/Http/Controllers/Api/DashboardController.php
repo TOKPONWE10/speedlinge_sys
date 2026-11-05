@@ -26,7 +26,7 @@ class DashboardController extends Controller
             ->get();
 
         $commandesDuJour = Commande::where('created_at', '>=', $debutJour);
-        $stockBas = StockArticle::bas()->orderBy('nom')->get();
+        $signales = StockArticle::signales()->with('signalement.employe')->orderBy('nom')->get();
 
         return [
             'stats' => [
@@ -34,9 +34,9 @@ class DashboardController extends Controller
                 'chiffre_affaires_jour' => (int) (clone $commandesDuJour)->sum('total_montant'),
                 'encaisse_jour' => (int) Paiement::where('date_paiement', '>=', $debutJour)->sum('montant_paye'),
                 'en_cours' => Commande::where('statut', '!=', 'retire')->count(),
-                'stock_bas' => $stockBas->count(),
+                'produits_signales' => $signales->count(),
             ],
-            'stock_bas' => StockArticleResource::collection($stockBas),
+            'produits_signales' => StockArticleResource::collection($signales),
             'sauvegarde' => $sauvegarde->infos(),
             'commandes' => CommandeResource::collection($commandes),
         ];

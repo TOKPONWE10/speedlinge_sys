@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, HardDriveDownload, Gift, KeyRound, MessageCircle, Plus, Tag, Trash2, UserPlus, Users } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Cloud, HardDriveDownload, Gift, KeyRound, MessageCircle, Plus, Tag, Trash2, UserPlus, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Avatar, Bouton, Chargement, Choix, EnTetePage, Interrupteur, MessageErreur, Modale, cx, useNotifier } from '../components/ui'
 import { ErreurApi, api } from '../lib/api'
@@ -131,7 +131,11 @@ function Reglages({ initiaux, sauvegarde, onEnregistre }) {
   const [r, setR] = useState(initiaux)
   const [erreur, setErreur] = useState(null)
   const [envoi, setEnvoi] = useState(false)
-  const maj = (champ) => (valeur) => setR((a) => ({ ...a, [champ]: valeur }))
+  // Corriger un champ efface son message d'erreur : il ne doit pas rester sous une valeur déjà rectifiée.
+  const maj = (champ) => (valeur) => {
+    setErreur(null)
+    setR((a) => ({ ...a, [champ]: valeur }))
+  }
   const modifie = JSON.stringify(r) !== JSON.stringify(initiaux)
 
   useEffect(() => setR(initiaux), [initiaux])
@@ -207,7 +211,7 @@ function Reglages({ initiaux, sauvegarde, onEnregistre }) {
         infos={sauvegarde}
         onSauvegarde={onEnregistre}
         boutonEnregistrer={boutonEnregistrer}
-        champDossier={champ('dossier_sauvegarde', 'Dossier des sauvegardes sur cet ordinateur', { className: 'champ' })}
+        champDossier={champ('dossier_sauvegarde', 'Dossier où sont rangées les copies', { className: 'champ' })}
       />
     </>
   )
@@ -236,7 +240,7 @@ function Sauvegarde({ infos, champDossier, boutonEnregistrer, onSauvegarde }) {
     <Carte
       icone={HardDriveDownload}
       titre="Sauvegarde automatique"
-      description="Une copie complète des données est enregistrée chaque jour dans un dossier de cet ordinateur."
+      description="Une copie complète des données est enregistrée chaque jour, sans rien avoir à lancer."
     >
       <div className={cx('flex items-start gap-3 rounded-2xl p-4', infos.alerte ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-900')}>
         {infos.alerte ? <AlertTriangle className="mt-0.5 size-5 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-5 shrink-0" />}
@@ -253,6 +257,15 @@ function Sauvegarde({ infos, champDossier, boutonEnregistrer, onSauvegarde }) {
       </div>
 
       <div className="mt-4">{champDossier}</div>
+
+      <div className="mt-3 flex items-start gap-3 rounded-2xl bg-marine-50/70 p-4 text-sm text-marine-600">
+        <Cloud className="mt-0.5 size-5 shrink-0 text-marine-400" />
+        <p>
+          <span className="font-semibold text-marine">Mettez ce dossier dans Google Drive ou OneDrive.</span> Tant que les copies restent sur cet
+          ordinateur, un vol ou une panne de disque fait tout perdre d’un coup — les sauvegardes comprises. Un dossier synchronisé les met à l’abri
+          sans rien avoir à faire de plus.
+        </p>
+      </div>
 
       {infos.fichiers?.length ? (
         <details className="mt-3 text-sm">

@@ -1,6 +1,6 @@
 # SpeedLinge — Système de gestion de la buanderie
 
-Application de gestion pour **SpeedLinge** (Parakou, Quartier Arafat) : dépôts de linge, suivi des commandes, paiements, clients et stock de consommables.
+Application de gestion pour **SpeedLinge** (Parakou, Quartier Arafat) : dépôts de linge, suivi des commandes, paiements, clients et consommables de la boutique.
 
 Deux postes de travail :
 
@@ -24,6 +24,10 @@ Les deux voient les mêmes données en même temps : elles sont écrites à un s
 **Nouveau dépôt** — on compte les pièces avec le client, on choisit la formule, on note son commentaire. Le total se calcule au fur et à mesure, et il est **recalculé côté serveur** à l'enregistrement.
 
 ![Nouveau dépôt](captures/3-nouveau-depot.png)
+
+**Produits** — aucune quantité à tenir à jour : quand un bidon se termine, l'accueil appuie sur le bouton et le propriétaire le voit sur son tableau de bord jusqu'à ce qu'il l'ait racheté.
+
+![Produits](captures/7-produits.png)
 
 **Statistiques** *(propriétaire uniquement)* — chiffre d'affaires, encaissé, panier moyen, comparés à la même période du mois précédent.
 
@@ -155,7 +159,7 @@ Pour arrêter SpeedLinge le soir : fermez la fenêtre noire.
 | **Tableau de bord** | Chiffres du jour, et les commandes rangées en 4 colonnes : *Déposé → En lavage → Prêt → Retiré*. Le bouton sous chaque carte fait passer la commande à l'étape suivante. Toucher une carte ouvre sa fiche (détail, commentaire, paiements). La barre de recherche retrouve une commande par nom, téléphone ou numéro quand le client vient récupérer. |
 | **Nouveau dépôt** | Madame/Monsieur, nom et téléphone WhatsApp du client ; nombre de linges, serviettes, draps et pulls (+ / −) ; formule (lavage simple, + séchage, + repassage avec le nombre de pièces à repasser) ; pressing ; commentaire du client. Le total se calcule tout seul. Un client déjà connu est reconnu par son numéro. |
 | **Clients** | Recherche par nom ou téléphone. Le propriétaire voit l'historique complet et le total dépensé ; l'accueil voit le linge encore à la boutique. |
-| **Stock** | Niveau de chaque produit, boutons + / − pour noter ce qui entre ou sort, alerte « Stock bas ». Un produit peut avoir une **consommation automatique** (ex : 0,2 L de détergent par dépôt) retirée quand la commande part « En lavage ». Seul le propriétaire crée, modifie ou supprime un produit. |
+| **Produits** | La liste des consommables (détergent, adoucissant, sachets, cintres…). Aucune quantité n'est comptée : quand un produit se termine, l'accueil appuie sur **« Ce produit se termine »** et le propriétaire le voit aussitôt sur son tableau de bord. Lui seul peut clôturer le signalement — **« Je l'ai racheté »** — et créer, renommer ou retirer un produit. Chaque signalement reste dans l'historique avec qui l'a fait et quand. |
 | **Statistiques** *(propriétaire)* | Pour chaque mois : chiffre d'affaires, encaissé, nombre de dépôts et panier moyen, comparés à la même période du mois précédent ; dépôts jour par jour, jours les plus chargés (du mardi au dimanche), formules, pièces lavées, moyens de paiement, meilleurs clients, travail de chaque employé. Tout est calculé à partir des dépôts et paiements enregistrés. |
 | **Paramètres** *(propriétaire)* | Modifier les tarifs, ajouter un type de pièce (couverture, rideau…), le message WhatsApp et le code MoMo, la fidélité, les employés et leurs codes PIN, et suivre les **sauvegardes**. |
 
@@ -170,11 +174,12 @@ Le propriétaire est l'**administrateur** : il peut tout faire, y compris le tra
 | Enregistrer un dépôt, encaisser, faire avancer les commandes | ✅ | ✅ |
 | Retrouver une commande en cours ou retirée aujourd'hui | ✅ | ✅ |
 | Fiche d'un client : nom, téléphone, linge encore à la boutique | ✅ | ✅ |
-| Noter ce qui entre ou sort du stock (+ / −) et voir l'historique | ✅ | ✅ |
+| Signaler qu'un produit se termine et voir l'historique | ✅ | ✅ |
 | Chiffres du jour sur le tableau de bord | ✅ | ✅ |
 | Historique d'un client : anciennes commandes, total dépensé | ❌ | ✅ |
 | Commandes retirées les jours précédents | ❌ | ✅ |
-| Créer, modifier ou supprimer un produit du stock | ❌ | ✅ |
+| Clôturer un signalement (« Je l'ai racheté ») | ❌ | ✅ |
+| Créer, renommer ou retirer un produit de la liste | ❌ | ✅ |
 | Envoyer le message WhatsApp « votre lessive est prête » | ❌ | ✅ |
 | Statistiques du mois | ❌ | ✅ |
 | Paramètres : tarifs, message, fidélité, employés, sauvegardes | ❌ | ✅ |
@@ -305,7 +310,7 @@ L'installation ajoute des clients, deux mois de commandes et des produits **de d
 php artisan migrate:fresh --seeder=EssentielSeeder
 ```
 
-> ⚠️ Cette commande **efface toutes les données** (commandes, clients, stock). Ne la lancez qu'au début.
+> ⚠️ Cette commande **efface toutes les données** (commandes, clients, produits). Ne la lancez qu'au début.
 > Elle recrée les tarifs et les 3 profils d’exemple : connectez-vous en BOSS (code `1234`), changez son code, ajoutez les vrais employés et désactivez les exemples dans *Paramètres*.
 
 ### Les tarifs
@@ -326,9 +331,11 @@ Dans **Paramètres** : heure limite de retrait, signature, code marchand MoMo Pa
 
 Les valeurs de départ viennent de la fin du fichier `backend\.env` (`SPEEDLINGE_HEURE_RETRAIT`, `SPEEDLINGE_MOMO_CODE`, `SPEEDLINGE_MOMO_BENEFICIAIRE`, `SPEEDLINGE_SIGNATURE`) ; ce qui est enregistré dans Paramètres a priorité.
 
-### Consommation automatique du stock
+### La liste des produits
 
-Dans **Stock → Historique et modification** (ou à la création d'un article) : indiquez la quantité consommée **par dépôt**, **par pièce lavée** ou **par livraison**. Elle est retirée quand une commande passe « En lavage » ; l'historique du produit affiche « Auto · SPL-0012 ». Si le stock est insuffisant, il tombe à zéro sans bloquer le travail. Laissez vide pour les produits gérés à la main.
+Dans **Produits → Nouveau produit** : saisissez simplement le nom de chaque consommable que la boutique rachète (détergent, adoucissant, sachets de livraison, cintres, détachant…). Rien d'autre n'est demandé — ni unité, ni quantité, ni seuil.
+
+Ensuite, l'accueil appuie sur **« Ce produit se termine »** dès qu'un bidon touche à sa fin. Le produit remonte en tête de liste, s'affiche en rouge sur le tableau de bord du propriétaire, et y reste jusqu'à ce que celui-ci appuie sur **« Je l'ai racheté »**. Un second appui de l'accueil ne crée pas de doublon.
 
 ---
 
@@ -341,7 +348,7 @@ Toutes les données sont dans **un seul fichier** : `backend\database\database.s
 SpeedLinge en fait une copie complète **une fois par jour**, sans rien faire de votre côté :
 
 - la copie part le soir après 19h, ou au démarrage suivant si l'ordinateur était éteint ;
-- elle est enregistrée dans **`Documents\Sauvegardes SpeedLinge`** (dossier modifiable dans *Paramètres*) ;
+- elle est enregistrée dans **`Documents\Sauvegardes SpeedLinge`** — à remplacer par un dossier Google Drive ou OneDrive dans *Paramètres*, voir plus bas ;
 - les **30 derniers jours** sont conservés, les plus anciennes copies sont effacées ;
 - la copie se fait même pendant que des employés travaillent, sans les bloquer.
 
@@ -356,9 +363,13 @@ Dans **Paramètres → Sauvegarde automatique**, le propriétaire voit la date d
 3. Collez-le dans `backend\database`, puis renommez-le **`database.sqlite`** (remplacez l'ancien).
 4. Relancez `demarrer.bat`.
 
-### Conseil
+### Mettre les copies hors de la boutique
 
-Copiez de temps en temps le dossier `Documents\Sauvegardes SpeedLinge` sur une clé USB ou dans un dossier Google Drive. Les copies automatiques sont sur le même ordinateur : elles ne protègent pas d'un vol ou d'un incendie.
+Par défaut, les sauvegardes sont sur le **même ordinateur** que les données : elles protègent d'une fausse manœuvre, pas d'un vol ni d'un incendie.
+
+La solution tient en un champ : dans **Paramètres → Sauvegarde automatique**, remplacez le dossier par un dossier synchronisé Google Drive ou OneDrive, par exemple `C:\Users\<nom>\OneDrive\Sauvegardes SpeedLinge`. Chaque copie quotidienne remonte alors dans le nuage toute seule.
+
+Le dossier saisi est **vérifié à l'enregistrement** : SpeedLinge le crée s'il n'existe pas et y écrit un fichier d'essai. Si le disque est débranché ou le chemin faux, l'erreur s'affiche tout de suite sous le champ, au lieu de se découvrir deux jours plus tard par l'alerte du tableau de bord.
 
 ---
 
@@ -404,7 +415,7 @@ Sys_SpeedLinge/
 - Alerte du propriétaire (`frontend/src/lib/alerte.js`) : à chaque rafraîchissement, les commandes passées en `pret` depuis le tour précédent déclenchent un son (Web Audio) et un compteur dans `document.title`. L'API `Notification` n'est utilisée que si le navigateur l'autorise — en HTTP elle ne l'est pas, d'où le repli sur le son et le titre.
 - Accès distant : le serveur écoute sur `0.0.0.0`, il est donc joignable sur le réseau local **et** sur le réseau privé Tailscale, sans rien exposer sur internet. Les réponses `GET` de l'API portent un `ETag` (`ReponseInchangee`) : quand rien n'a changé, le serveur répond `304` et n'envoie aucune donnée — utile sur les données mobiles du propriétaire.
 - Sauvegarde : `app/Services/Sauvegarde.php` (copie SQLite par `VACUUM INTO`, cohérente sans verrouiller la base), déclenchée après la réponse HTTP par `SauvegardeQuotidienne` — aucune tâche planifiée Windows n'est nécessaire.
-- Fidélité (`Tarification::remiseFidelite`) et consommation de stock (`app/Services/ConsommationStock.php`) sont appliquées côté serveur ; réglages dans la table `parametres` (valeurs par défaut : `config/speedlinge.php`).
+- La fidélité (`Tarification::remiseFidelite`) est appliquée côté serveur ; réglages dans la table `parametres` (valeurs par défaut : `config/speedlinge.php`).
 - Statistiques : chiffre d'affaires = total des commandes créées sur la période ; encaissé = paiements reçus. Les jours de la semaine vont du mardi au dimanche (fermé le lundi). Le mois en cours est comparé au même nombre de jours du mois précédent.
 - Le montant d'une commande est toujours **recalculé côté serveur** à partir de la table `tarifs`.
 - Les téléphones sont normalisés (chiffres seuls, sans l'indicatif 229, préfixe `01` ajouté aux anciens numéros à 8 chiffres) pour qu'un client soit reconnu quelle que soit la saisie.
@@ -467,9 +478,9 @@ Avant de considérer une modification comme terminée : lancez les **tests**, pu
 
 ### Modèle de données
 
-`clients`, `employes`, `jetons_employes`, `tarifs`, `parametres`, `commandes`, `commande_articles`, `paiements`, `stock_articles`, `stock_mouvements` — voir `backend/database/migrations`.
+`clients`, `employes`, `jetons_employes`, `tarifs`, `parametres`, `commandes`, `commande_articles`, `paiements`, `stock_articles`, `stock_signalements` — voir `backend/database/migrations`.
 
-Le statut de paiement global d'une commande (payé / acompte / en attente) est déduit de la somme des lignes de `paiements`. Chaque paiement et chaque mouvement de stock enregistre l'employé qui l'a saisi.
+Le statut de paiement global d'une commande (payé / acompte / en attente) est déduit de la somme des lignes de `paiements`. Chaque paiement et chaque signalement de produit enregistre l'employé qui l'a saisi.
 
 ### API
 
@@ -480,7 +491,7 @@ Toutes les routes sauf `GET /api/employes` et `POST /api/connexion` exigent le j
 | GET | `/api/employes` | Profils pour l'écran de connexion |
 | POST | `/api/connexion` · `/api/deconnexion` | Ouvrir une session avec `employe_id` + `pin` / la fermer |
 | GET | `/api/tarifs` | Tarifs actifs et réglages du message WhatsApp |
-| GET | `/api/dashboard` | Statistiques du jour, commandes du Kanban, stock bas |
+| GET | `/api/dashboard` | Statistiques du jour, commandes du Kanban, produits à racheter |
 | GET | `/api/commandes` | Liste (`?statut=`, `?client_id=`) — l'accueil ne voit que le jour en cours |
 | POST | `/api/commandes` | Nouveau dépôt (total recalculé par `app/Services/Tarification.php`) |
 | GET | `/api/commandes/{id}` | Détail — `403` pour l'accueil si la commande a été retirée un autre jour |
@@ -488,10 +499,12 @@ Toutes les routes sauf `GET /api/employes` et `POST /api/connexion` exigent le j
 | POST | `/api/commandes/{id}/paiements` | Ajouter un paiement |
 | GET | `/api/clients` | Liste (`?q=` recherche nom/téléphone) — montant dépensé pour le propriétaire seul |
 | GET | `/api/clients/{id}` | Fiche ; historique complet et total dépensé pour le propriétaire, linge en cours pour l'accueil |
-| GET | `/api/stock` | Liste des produits et niveaux |
-| POST | `/api/stock` | *(P)* Nouvel article |
-| PUT / DELETE | `/api/stock/{id}` | *(P)* Modifier / supprimer un article |
-| GET / POST | `/api/stock/{id}/mouvements` | Historique / entrée ou sortie |
+| GET | `/api/stock` | Liste des produits, les signalés en tête |
+| POST | `/api/stock` | *(P)* Nouveau produit |
+| PUT / DELETE | `/api/stock/{id}` | *(P)* Renommer / retirer un produit |
+| GET | `/api/stock/{id}/signalements` | Historique des signalements |
+| POST | `/api/stock/{id}/signaler` | « Ce produit se termine » |
+| POST | `/api/stock/{id}/regler` | *(P)* « Je l'ai racheté » |
 | GET | `/api/statistiques?mois=2026-09` | *(P)* Statistiques du mois |
 | GET | `/api/parametres` | *(P)* Tarifs, réglages, employés, état des sauvegardes |
 | POST | `/api/parametres/sauvegarder` | *(P)* Sauvegarde immédiate |

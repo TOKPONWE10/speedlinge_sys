@@ -7,7 +7,6 @@ use App\Http\Resources\CommandeResource;
 use App\Models\Client;
 use App\Models\Commande;
 use App\Models\Paiement;
-use App\Services\ConsommationStock;
 use App\Services\Tarification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -157,7 +156,7 @@ class CommandeController extends Controller
     }
 
     /** Passe la commande au statut suivant (Déposé → En lavage → Prêt → Retiré). */
-    public function avancer(Request $request, Commande $commande, ConsommationStock $consommation)
+    public function avancer(Request $request, Commande $commande)
     {
         $suivant = $commande->statutSuivant();
 
@@ -172,45 +171,67 @@ class CommandeController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($commande, $suivant, $consommation, $request) {
-            $commande->update(['statut' => $suivant]);
+        // On n'avance que si la commande est encore à l'étape qu'on vient de lire : deux appuis
+        // rapprochés sur « Avancer », depuis l'accueil et la tablette ou par double-clic,
+        // ne doivent pas faire sauter une étape au linge.
+        $avancee = Commande::whereKey($commande->getKey())
+            ->where('statut', $commande->statut)
+            ->update(['statut' => $suivant, 'updated_at' => now()]) > 0;
 
-            // Le départ au lavage consomme automatiquement les produits (détergent, adoucissant…).
-            if ($suivant === 'lavage') {
-                $consommation->appliquer($commande, $request->attributes->get('employe'));
-            }
-        });
+        if (! $avancee) {
+            return response()->json([
+                'message' => 'Cette commande vient d’être avancée sur un autre appareil. L’écran va se remettre à jour.',
+            ], 409);
+        }
 
-        return new CommandeResource($commande->load(self::RELATIONS));
+        return new CommandeResource($commande->fresh()->load(self::RELATIONS));
     }
 
     /** Ajoute un paiement (ex : solde versé au retrait). */
     public function ajouterPaiement(Request $request, Commande $commande)
     {
-        $reste = $commande->load('paiements')->resteAPayer();
-
-        if ($reste === 0) {
-            return response()->json(['message' => 'Cette commande est déjà entièrement payée.'], 422);
-        }
-
         $donnees = $request->validate([
             'mode' => ['required', Rule::in(Paiement::MODES)],
-            'montant' => ['required', 'integer', 'min:1', 'max:'.$reste],
-        ], [
-            'montant.max' => "Le montant ne peut pas dépasser le reste à payer ({$reste} FCFA).",
-        ], [
-            'mode' => 'mode de paiement',
-        ]);
+            'montant' => ['required', 'integer', 'min:1'],
+        ], [], ['mode' => 'mode de paiement']);
 
-        $commande->paiements()->create([
-            'employe_id' => $request->attributes->get('employe')->id,
-            'mode' => $donnees['mode'],
-            'statut' => $donnees['montant'] >= $reste ? 'paye' : 'acompte',
-            'montant_paye' => $donnees['montant'],
-            'date_paiement' => now(),
-        ]);
+        DB::beginTransaction();
 
-        $commande->touch();
+        try {
+            // Cette écriture prend le verrou de la base avant toute lecture : un second
+            // encaissement lancé en même temps attend ici au lieu de calculer son reste
+            // à payer sur des chiffres déjà périmés.
+            $commande->touch();
+
+            $reste = $commande->load('paiements')->resteAPayer();
+
+            if ($reste === 0) {
+                DB::rollBack();
+
+                return response()->json(['message' => 'Cette commande est déjà entièrement payée.'], 422);
+            }
+
+            if ($donnees['montant'] > $reste) {
+                DB::rollBack();
+                $message = "Le montant ne peut pas dépasser le reste à payer ({$reste} FCFA).";
+
+                return response()->json(['message' => $message, 'errors' => ['montant' => [$message]]], 422);
+            }
+
+            $commande->paiements()->create([
+                'employe_id' => $request->attributes->get('employe')->id,
+                'mode' => $donnees['mode'],
+                'statut' => $donnees['montant'] >= $reste ? 'paye' : 'acompte',
+                'montant_paye' => $donnees['montant'],
+                'date_paiement' => now(),
+            ]);
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            throw $e;
+        }
 
         return new CommandeResource($commande->fresh()->load(self::RELATIONS));
     }

@@ -8,12 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // La liste des consommables de la buanderie : détergent, adoucissant, sachets…
+        // Aucune quantité n'est suivie : l'accueil signale simplement qu'un produit se termine.
         Schema::create('stock_articles', function (Blueprint $table) {
             $table->id();
             $table->string('nom');
-            $table->decimal('quantite_actuelle', 10, 2)->default(0);
-            $table->string('unite', 30);
-            $table->decimal('seuil_alerte', 10, 2)->default(0);
             $table->timestamps();
         });
     }

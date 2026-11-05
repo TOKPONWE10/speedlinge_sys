@@ -76,17 +76,41 @@ class Sauvegarde
         ];
     }
 
+    /**
+     * Dit pourquoi un dossier ne peut pas recevoir les sauvegardes, ou null s'il convient.
+     * Le dossier est créé au passage s'il n'existe pas encore, et une écriture est réellement
+     * tentée : un dossier de Google Drive ou OneDrive non synchronisé est ainsi repéré tout de suite.
+     */
+    public function raisonInutilisable(string $dossier): ?string
+    {
+        $dossier = rtrim(trim($dossier), "/\\ ");
+
+        if ($dossier === '') {
+            return 'Indiquez un dossier.';
+        }
+
+        if (! is_dir($dossier) && ! @mkdir($dossier, 0o777, true) && ! is_dir($dossier)) {
+            return "Ce dossier n'existe pas et n'a pas pu être créé. Vérifiez le chemin, et que le disque ou la clé sont bien branchés.";
+        }
+
+        $test = $dossier.'/.speedlinge-ecriture';
+
+        if (@file_put_contents($test, 'ok') === false) {
+            return "Ce dossier existe, mais SpeedLinge n'a pas le droit d'y écrire.";
+        }
+
+        @unlink($test);
+
+        return null;
+    }
+
     /** Fait une copie maintenant et supprime les plus anciennes. */
     public function executer(): string
     {
         $dossier = $this->dossier();
 
-        if (! is_dir($dossier) && ! @mkdir($dossier, 0o777, true) && ! is_dir($dossier)) {
-            throw new RuntimeException("Impossible de créer le dossier de sauvegarde : {$dossier}");
-        }
-
-        if (! is_writable($dossier)) {
-            throw new RuntimeException("Le dossier de sauvegarde n'est pas accessible en écriture : {$dossier}");
+        if ($raison = $this->raisonInutilisable($dossier)) {
+            throw new RuntimeException("Dossier de sauvegarde inutilisable ({$dossier}) : {$raison}");
         }
 
         $fichier = $dossier.'/speedlinge-'.now()->format('Y-m-d_H\hi').'.sqlite';

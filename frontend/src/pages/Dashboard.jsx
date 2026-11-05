@@ -91,7 +91,7 @@ export default function Dashboard() {
     return erreur ? <p className="py-20 text-center font-medium text-red-700">{erreur.message}</p> : <Chargement />
   }
 
-  const { stats, stock_bas: stockBas } = donnees
+  const { stats, produits_signales: signales } = donnees
   const commandes = filtrer(donnees.commandes, recherche)
 
   return (
@@ -138,10 +138,10 @@ export default function Dashboard() {
         <Statistique icone={WashingMachine} libelle="Prêtes à retirer" valeur={nb(donnees.commandes.filter((c) => c.statut === 'pret').length)} detail="Clients à prévenir" />
         <Statistique
           icone={AlertTriangle}
-          libelle="Articles en stock bas"
-          valeur={nb(stats.stock_bas)}
-          detail={stockBas.length ? stockBas.map((a) => a.nom).join(', ') : 'Tout est au-dessus du seuil'}
-          accent={stats.stock_bas ? 'alerte' : 'marine'}
+          libelle="Produits à racheter"
+          valeur={nb(stats.produits_signales)}
+          detail={signales.length ? signales.map((a) => a.nom).join(', ') : 'Rien n’a été signalé'}
+          accent={stats.produits_signales ? 'alerte' : 'marine'}
           to="/stock"
         />
       </div>

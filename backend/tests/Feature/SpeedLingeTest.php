@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Api\CommandeController;
 use App\Models\Client;
 use App\Models\Commande;
 use App\Models\Employe;
@@ -10,6 +11,7 @@ use App\Models\Parametre;
 use App\Models\StockArticle;
 use Database\Seeders\EssentielSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -166,13 +168,15 @@ class SpeedLingeTest extends TestCase
     public function test_tableau_de_bord_et_fiche_client(): void
     {
         $this->enTant()->postJson('/api/commandes', $this->depot())->assertCreated();
-        StockArticle::create(['nom' => 'Adoucissant', 'quantite_actuelle' => 1, 'unite' => 'litres', 'seuil_alerte' => 4]);
+        $adoucissant = StockArticle::create(['nom' => 'Adoucissant']);
+        $this->enTant()->postJson("/api/stock/{$adoucissant->id}/signaler")->assertOk();
 
         $this->enTant()->getJson('/api/dashboard')
             ->assertOk()
             ->assertJsonPath('stats.commandes_jour', 1)
             ->assertJsonPath('stats.chiffre_affaires_jour', 1100)
-            ->assertJsonPath('stats.stock_bas', 1)
+            ->assertJsonPath('stats.produits_signales', 1)
+            ->assertJsonPath('produits_signales.0.nom', 'Adoucissant')
             ->assertJsonCount(1, 'commandes');
 
         $client = Client::first();
@@ -182,24 +186,42 @@ class SpeedLingeTest extends TestCase
             ->assertJsonPath('data.stats.total_depense', 1100);
     }
 
-    public function test_les_mouvements_de_stock_sont_traces(): void
+    public function test_signaler_un_produit_qui_se_termine(): void
     {
-        $id = $this->enTant($this->proprietaire())->postJson('/api/stock', [
-            'nom' => 'Détergent', 'unite' => 'litres', 'quantite_actuelle' => 5, 'seuil_alerte' => 3,
-        ])->assertCreated()->json('data.id');
+        $proprietaire = $this->proprietaire();
+        $id = $this->enTant($proprietaire)->postJson('/api/stock', ['nom' => 'Détergent'])
+            ->assertCreated()
+            ->assertJsonPath('data.signale', false)
+            ->json('data.id');
 
-        $this->enTant()->postJson("/api/stock/{$id}/mouvements", ['type' => 'sortie', 'quantite' => 2.5])
+        // Le même produit ne peut pas être ajouté deux fois.
+        $this->enTant($proprietaire)->postJson('/api/stock', ['nom' => 'Détergent'])
+            ->assertUnprocessable()->assertJsonValidationErrors('nom');
+
+        // L'accueil signale, et un second appui ne crée pas un deuxième signalement.
+        $this->enTant()->postJson("/api/stock/{$id}/signaler")
             ->assertOk()
-            ->assertJsonPath('data.quantite_actuelle', 2.5)
-            ->assertJsonPath('data.stock_bas', true);
+            ->assertJsonPath('data.signale', true)
+            ->assertJsonPath('data.signale_par', $this->employe->nom);
+        $this->enTant()->postJson("/api/stock/{$id}/signaler")->assertOk();
+        $this->enTant()->getJson("/api/stock/{$id}/signalements")->assertJsonCount(1, 'data');
 
-        $this->enTant()->postJson("/api/stock/{$id}/mouvements", ['type' => 'sortie', 'quantite' => 10])
-            ->assertUnprocessable();
+        // Clôturer après rachat appartient au propriétaire.
+        $this->enTant()->postJson("/api/stock/{$id}/regler")->assertForbidden();
+        $this->enTant($proprietaire)->postJson("/api/stock/{$id}/regler")
+            ->assertOk()
+            ->assertJsonPath('data.signale', false);
+        $this->enTant($proprietaire)->postJson("/api/stock/{$id}/regler")->assertUnprocessable();
 
-        $this->enTant()->getJson("/api/stock/{$id}/mouvements")
-            ->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.type', 'sortie')
-            ->assertJsonPath('data.0.employe', $this->employe->nom);
+        // Le signalement reste dans l'historique, avec qui a signalé et qui a racheté.
+        $this->enTant()->getJson("/api/stock/{$id}/signalements")
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.signale_par', $this->employe->nom)
+            ->assertJsonPath('data.0.regle_par', $proprietaire->nom);
+
+        // Et le produit peut être signalé de nouveau au prochain bidon.
+        $this->enTant()->postJson("/api/stock/{$id}/signaler")->assertJsonPath('data.signale', true);
+        $this->enTant()->getJson("/api/stock/{$id}/signalements")->assertJsonCount(2, 'data');
     }
 
     public function test_numero_de_commande_suivant(): void
@@ -230,18 +252,63 @@ class SpeedLingeTest extends TestCase
         $this->postJson('/api/connexion', ['employe_id' => $id, 'pin' => '1111'])->assertStatus(429);
     }
 
+    public function test_un_profil_sans_code_ne_peut_pas_se_connecter(): void
+    {
+        // Un profil dont le code a été vidé en base ne doit pas devenir une porte ouverte.
+        DB::table('employes')->where('id', $this->employe->id)->update(['pin' => null]);
+
+        $this->postJson('/api/connexion', ['employe_id' => $this->employe->id])->assertUnprocessable();
+        $this->postJson('/api/connexion', ['employe_id' => $this->employe->id, 'pin' => '1111'])->assertUnprocessable();
+        $this->assertSame(0, JetonEmploye::count());
+    }
+
+    public function test_deux_encaissements_simultanes_ne_depassent_pas_le_total(): void
+    {
+        $id = $this->enTant()->postJson('/api/commandes', $this->depot([
+            'paiement' => ['mode' => 'cash', 'statut' => 'en_attente'],
+        ]))->assertCreated()->json('data.id');
+
+        $total = Commande::find($id)->total_montant;
+
+        $this->enTant()->postJson("/api/commandes/{$id}/paiements", ['mode' => 'cash', 'montant' => $total])
+            ->assertOk()
+            ->assertJsonPath('data.reste_a_payer', 0);
+
+        // Le second encaissement arrive sur une commande déjà soldée : il est refusé.
+        $this->enTant()->postJson("/api/commandes/{$id}/paiements", ['mode' => 'mtn_momo', 'montant' => $total])
+            ->assertUnprocessable();
+
+        $this->assertSame($total, (int) Commande::find($id)->paiements()->sum('montant_paye'));
+    }
+
+    public function test_avancer_deux_fois_la_meme_etape_ne_saute_pas_une_etape(): void
+    {
+        $id = $this->enTant()->postJson('/api/commandes', $this->depot())->json('data.id');
+
+        // On lit la commande, puis un autre appareil l'avance avant nous : notre appui est périmé.
+        $perimee = Commande::find($id);
+        Commande::whereKey($id)->update(['statut' => 'lavage']);
+
+        $requete = Request::create("/api/commandes/{$id}/avancer", 'POST');
+        $requete->attributes->set('employe', $this->employe);
+        $reponse = app(CommandeController::class)->avancer($requete, $perimee);
+
+        // Le linge reste « En lavage » : il ne passe pas directement à « Prêt ».
+        $this->assertSame(409, $reponse->getStatusCode());
+        $this->assertSame('lavage', Commande::find($id)->statut);
+    }
+
     public function test_l_accueil_ne_voit_ni_le_stock_ni_l_historique_du_proprietaire(): void
     {
         $proprietaire = $this->proprietaire();
 
-        // La liste des produits appartient au propriétaire ; l'accueil note seulement les quantités.
-        $this->enTant()->postJson('/api/stock', ['nom' => 'Javel', 'unite' => 'litres', 'quantite_actuelle' => 2, 'seuil_alerte' => 1])
-            ->assertForbidden();
-        $id = $this->enTant($proprietaire)->postJson('/api/stock', ['nom' => 'Javel', 'unite' => 'litres', 'quantite_actuelle' => 2, 'seuil_alerte' => 1])
+        // La liste des produits appartient au propriétaire ; l'accueil signale seulement.
+        $this->enTant()->postJson('/api/stock', ['nom' => 'Javel'])->assertForbidden();
+        $id = $this->enTant($proprietaire)->postJson('/api/stock', ['nom' => 'Javel'])
             ->assertCreated()->json('data.id');
-        $this->enTant()->putJson("/api/stock/{$id}", ['nom' => 'Javel', 'unite' => 'litres', 'seuil_alerte' => 5])->assertForbidden();
+        $this->enTant()->putJson("/api/stock/{$id}", ['nom' => 'Eau de javel'])->assertForbidden();
         $this->enTant()->deleteJson("/api/stock/{$id}")->assertForbidden();
-        $this->enTant()->postJson("/api/stock/{$id}/mouvements", ['type' => 'sortie', 'quantite' => 1])->assertOk();
+        $this->enTant()->postJson("/api/stock/{$id}/signaler")->assertOk();
 
         // Une commande retirée hier : invisible pour l'accueil, consultable par le propriétaire.
         $hier = $this->enTant()->postJson('/api/commandes', $this->depot())->json('data.id');
@@ -300,24 +367,23 @@ class SpeedLingeTest extends TestCase
         $this->assertSame(0, (new \App\Services\Tarification)->remiseFidelite(12, 1000));
     }
 
-    public function test_consommation_automatique_du_stock_au_lavage(): void
+    public function test_les_produits_signales_remontent_en_tete_de_liste(): void
     {
-        $proprietaire = Employe::where('role', 'owner')->first();
-        $detergent = StockArticle::create(['nom' => 'Détergent', 'quantite_actuelle' => 5, 'unite' => 'litres', 'seuil_alerte' => 1, 'conso_quantite' => 0.2, 'conso_base' => 'depot']);
-        $sachets = StockArticle::create(['nom' => 'Sachets', 'quantite_actuelle' => 10, 'unite' => 'pièces', 'seuil_alerte' => 2, 'conso_quantite' => 1, 'conso_base' => 'livraison']);
-        $parPiece = StockArticle::create(['nom' => 'Lessive', 'quantite_actuelle' => 1, 'unite' => 'kg', 'seuil_alerte' => 0, 'conso_quantite' => 0.1, 'conso_base' => 'piece']);
+        $proprietaire = $this->proprietaire();
 
-        $id = $this->enTant()->postJson('/api/commandes', $this->depot())->json('data.id'); // 8 pièces, livraison
-        $this->enTant($proprietaire)->postJson("/api/commandes/{$id}/avancer")->assertJsonPath('data.statut', 'lavage');
+        foreach (['Adoucissant', 'Cintres', 'Détergent'] as $nom) {
+            $this->enTant($proprietaire)->postJson('/api/stock', ['nom' => $nom])->assertCreated();
+        }
 
-        $this->assertEquals(4.8, $detergent->fresh()->quantite_actuelle);
-        $this->assertEquals(9, $sachets->fresh()->quantite_actuelle);
-        $this->assertEquals(0.2, $parPiece->fresh()->quantite_actuelle); // 8 × 0,1 kg
-        $this->assertSame(Commande::find($id)->numero, $this->enTant()->getJson("/api/stock/{$detergent->id}/mouvements")->json('data.0.commande'));
+        $detergent = StockArticle::where('nom', 'Détergent')->value('id');
+        $this->enTant()->postJson("/api/stock/{$detergent}/signaler")->assertOk();
 
-        // Pas de nouvelle consommation au passage à « Prêt ».
-        $this->enTant()->postJson("/api/commandes/{$id}/avancer")->assertJsonPath('data.statut', 'pret');
-        $this->assertEquals(4.8, $detergent->fresh()->quantite_actuelle);
+        $this->enTant()->getJson('/api/stock')
+            ->assertOk()
+            ->assertJsonPath('data.0.nom', 'Détergent')
+            ->assertJsonPath('data.0.signale', true)
+            ->assertJsonPath('data.1.nom', 'Adoucissant')
+            ->assertJsonPath('data.1.signale', false);
     }
 
     public function test_statistiques_du_mois(): void
@@ -404,6 +470,30 @@ class SpeedLingeTest extends TestCase
         $this->assertNotSoftDeleted($proprietaire);
     }
 
+
+    public function test_un_dossier_de_sauvegarde_impossible_est_refuse_tout_de_suite(): void
+    {
+        $proprietaire = $this->proprietaire();
+        $reglages = $this->enTant($proprietaire)->getJson('/api/parametres')->json('reglages');
+
+        // Un chemin inatteignable (disque absent) est refusé à l'enregistrement, pas deux jours plus tard.
+        $this->enTant($proprietaire)
+            ->putJson('/api/parametres/reglages', ['dossier_sauvegarde' => 'Z:/disque-absent/speedlinge'] + $reglages)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('dossier_sauvegarde');
+
+        // Un dossier qui n'existe pas encore mais qui peut être créé est accepté, et créé.
+        $dossier = storage_path('framework/testing/nuage-'.uniqid());
+        $this->enTant($proprietaire)
+            ->putJson('/api/parametres/reglages', ['dossier_sauvegarde' => $dossier] + $reglages)
+            ->assertOk()
+            ->assertJsonPath('reglages.dossier_sauvegarde', $dossier);
+
+        $this->assertDirectoryExists($dossier);
+        // Aucun fichier de test ne doit rester derrière.
+        $this->assertSame([], glob($dossier.'/*') ?: []);
+        @rmdir($dossier);
+    }
 
     public function test_sauvegarde_de_la_base(): void
     {

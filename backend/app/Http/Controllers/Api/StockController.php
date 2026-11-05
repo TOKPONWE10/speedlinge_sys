@@ -8,78 +8,33 @@ use App\Models\StockArticle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class StockController extends Controller
 {
-    private const ATTRIBUTS = [
-        'nom' => 'nom',
-        'unite' => 'unité',
-        'quantite_actuelle' => 'quantité',
-        'seuil_alerte' => "seuil d'alerte",
-        'conso_quantite' => 'consommation automatique',
-        'conso_base' => 'base de consommation',
-    ];
-
+    /** Les produits signalés remontent en tête de liste. */
     public function index()
     {
-        return StockArticleResource::collection(StockArticle::orderBy('nom')->get());
+        $articles = StockArticle::with('signalement.employe')
+            ->orderBy('nom')
+            ->get()
+            ->sortByDesc(fn ($article) => $article->estSignale() ? 1 : 0)
+            ->values();
+
+        return StockArticleResource::collection($articles);
     }
 
     public function store(Request $request)
     {
-        $donnees = $request->validate([
-            'nom' => ['required', 'string', 'max:120'],
-            'unite' => ['required', 'string', 'max:30'],
-            'quantite_actuelle' => ['required', 'numeric', 'min:0'],
-            'seuil_alerte' => ['required', 'numeric', 'min:0'],
-            'conso_quantite' => ['nullable', 'numeric', 'min:0', 'max:100000'],
-            'conso_base' => ['nullable', 'required_with:conso_quantite', Rule::in(['depot', 'piece', 'livraison'])],
-        ], [], self::ATTRIBUTS);
-
-        $article = DB::transaction(function () use ($donnees, $request) {
-            $article = StockArticle::create(self::sansConsoVide($donnees));
-
-            // La quantité de départ est tracée comme une première entrée.
-            if ($article->quantite_actuelle > 0) {
-                $article->mouvements()->create([
-                    'type' => 'entree',
-                    'quantite' => $article->quantite_actuelle,
-                    'employe_id' => $request->attributes->get('employe')->id,
-                    'date' => now(),
-                ]);
-            }
-
-            return $article;
-        });
+        $article = StockArticle::create($this->valider($request));
 
         return (new StockArticleResource($article))->response()->setStatusCode(201);
     }
 
     public function update(Request $request, StockArticle $article)
     {
-        $donnees = $request->validate([
-            'nom' => ['required', 'string', 'max:120'],
-            'unite' => ['required', 'string', 'max:30'],
-            'seuil_alerte' => ['required', 'numeric', 'min:0'],
-            'conso_quantite' => ['nullable', 'numeric', 'min:0', 'max:100000'],
-            'conso_base' => ['nullable', 'required_with:conso_quantite', Rule::in(['depot', 'piece', 'livraison'])],
-        ], [], self::ATTRIBUTS);
+        $article->update($this->valider($request, $article));
 
-        $article->update(self::sansConsoVide($donnees));
-
-        return new StockArticleResource($article);
-    }
-
-    /** Sans quantité de consommation, pas de consommation automatique. */
-    private static function sansConsoVide(array $donnees): array
-    {
-        if (empty($donnees['conso_quantite'])) {
-            $donnees['conso_quantite'] = null;
-            $donnees['conso_base'] = null;
-        }
-
-        return $donnees;
+        return new StockArticleResource($article->load('signalement.employe'));
     }
 
     public function destroy(StockArticle $article)
@@ -89,51 +44,60 @@ class StockController extends Controller
         return response()->noContent();
     }
 
-    /** Ajoute ou retire une quantité, en enregistrant le mouvement. */
-    public function mouvement(Request $request, StockArticle $article)
+    /** L'accueil signale qu'un produit se termine. Deux appuis ne créent qu'un signalement. */
+    public function signaler(Request $request, StockArticle $article)
     {
-        $donnees = $request->validate([
-            'type' => ['required', Rule::in(['entree', 'sortie'])],
-            'quantite' => ['required', 'numeric', 'gt:0'],
-        ], [], ['quantite' => 'quantité']);
+        DB::transaction(function () use ($article, $request) {
+            $dejaSignale = $article->signalements()->whereNull('regle_le')->lockForUpdate()->exists();
 
-        $article = DB::transaction(function () use ($article, $donnees, $request) {
-            $article = StockArticle::lockForUpdate()->findOrFail($article->id);
-            $delta = $donnees['type'] === 'entree' ? $donnees['quantite'] : -$donnees['quantite'];
-
-            if ($article->quantite_actuelle + $delta < 0) {
-                throw ValidationException::withMessages([
-                    'quantite' => "Stock insuffisant : il reste {$article->quantite_actuelle} {$article->unite}.",
+            if (! $dejaSignale) {
+                $article->signalements()->create([
+                    'employe_id' => $request->attributes->get('employe')->id,
+                    'signale_le' => now(),
                 ]);
             }
-
-            $article->update(['quantite_actuelle' => round($article->quantite_actuelle + $delta, 2)]);
-            $article->mouvements()->create([
-                'type' => $donnees['type'],
-                'quantite' => $donnees['quantite'],
-                'employe_id' => $request->attributes->get('employe')->id,
-                'date' => now(),
-            ]);
-
-            return $article;
         });
 
-        return new StockArticleResource($article);
+        return new StockArticleResource($article->load('signalement.employe'));
     }
 
-    /** Historique des mouvements d'un article. */
-    public function mouvements(StockArticle $article)
+    /** Le propriétaire a racheté le produit : le signalement est clôturé. */
+    public function regler(Request $request, StockArticle $article)
+    {
+        $regles = $article->signalements()->whereNull('regle_le')->update([
+            'regle_le' => now(),
+            'regle_par' => $request->attributes->get('employe')->id,
+        ]);
+
+        if ($regles === 0) {
+            return response()->json(['message' => 'Ce produit n’était pas signalé.'], 422);
+        }
+
+        return new StockArticleResource($article->load('signalement.employe'));
+    }
+
+    /** Historique des signalements d'un produit. */
+    public function signalements(StockArticle $article)
     {
         return [
-            'data' => $article->mouvements()->with(['employe', 'commande:id,numero'])->limit(100)->get()->map(fn ($m) => [
-                'id' => $m->id,
-                'type' => $m->type,
-                'quantite' => $m->quantite,
-                'date' => $m->date->toIso8601String(),
-                'employe' => $m->employe?->nom,
-                'initiales' => $m->employe?->initiales,
-                'commande' => $m->commande?->numero,
+            'data' => $article->signalements()->with(['employe', 'regleur'])->limit(100)->get()->map(fn ($s) => [
+                'id' => $s->id,
+                'signale_le' => $s->signale_le->toIso8601String(),
+                'signale_par' => $s->employe?->nom,
+                'initiales' => $s->employe?->initiales,
+                'regle_le' => $s->regle_le?->toIso8601String(),
+                'regle_par' => $s->regleur?->nom,
             ]),
         ];
+    }
+
+    private function valider(Request $request, ?StockArticle $article = null): array
+    {
+        return $request->validate([
+            'nom' => [
+                'required', 'string', 'max:120',
+                Rule::unique('stock_articles', 'nom')->ignore($article),
+            ],
+        ], ['nom.unique' => 'Ce produit est déjà dans la liste.'], ['nom' => 'nom']);
     }
 }

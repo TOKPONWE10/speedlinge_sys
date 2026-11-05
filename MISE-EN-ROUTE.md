@@ -230,17 +230,33 @@ Connectez-vous en **BOSS / `1234`**, puis allez dans **Paramètres → Employés
 
 ---
 
-## Étape 13 — Vérifier la sauvegarde
+## Étape 13 — Mettre les sauvegardes à l'abri
 
-**Paramètres → Sauvegarde** → bouton **« Sauvegarder maintenant »**.
+La sauvegarde est automatique : une copie par jour, les 30 dernières conservées, sans rien avoir à lancer. **Mais par défaut, les copies restent sur le même ordinateur que les données.** Un PC volé, un disque mort, un incendie — et tout part ensemble, sauvegardes comprises.
 
-Puis ouvrez l'Explorateur de fichiers sur `Documents\Sauvegardes SpeedLinge`.
+Cette étape déplace les copies dans un dossier synchronisé. Elle prend deux minutes et c'est la plus importante de toutes.
 
-✅ **C'est bon si** un fichier `speedlinge-2026-09-22_08h30.sqlite` (avec la date du jour) s'y trouve.
+**1. Installez Google Drive ou OneDrive sur le PC de la boutique** et connectez-le au compte du patron.
+OneDrive est déjà présent sur Windows 11 : il suffit de se connecter. Google Drive se télécharge sur `google.com/drive/download`.
 
-Ensuite, c'est automatique : une copie par jour, les 30 dernières sont gardées. Si aucune sauvegarde n'a eu lieu depuis 2 jours, une **alerte rouge** apparaît sur le tableau de bord du boss.
+**2. Créez un dossier** `SpeedLinge` dans le dossier synchronisé, par exemple :
 
-> **Conseil :** une fois par semaine, copiez le dernier fichier de sauvegarde sur une clé USB ou dans Google Drive, et gardez-le **ailleurs que dans la boutique**. Un ordinateur volé ou brûlé emporte aussi ses sauvegardes.
+```
+C:\Users\<nom-du-PC>\OneDrive\Sauvegardes SpeedLinge
+```
+
+**3. Dans l'application : Paramètres → Sauvegarde automatique.**
+Collez ce chemin dans le champ **« Dossier où sont rangées les copies »**, puis **Enregistrer les réglages**.
+
+> Si le chemin est faux ou inaccessible, l'application le dit **tout de suite**, en rouge sous le champ. Tant qu'il n'y a pas de message rouge, le dossier est bon.
+
+**4. Appuyez sur « Sauvegarder maintenant ».**
+
+✅ **C'est bon si** un fichier `speedlinge-2026-11-05_17h27.sqlite` (avec la date du jour) apparaît dans le dossier, **et** que l'icône de synchronisation passe au vert à côté.
+
+Ensuite, plus rien à faire : chaque jour une copie se crée et remonte toute seule dans le nuage. Si aucune sauvegarde n'a eu lieu depuis 2 jours, une **alerte rouge** apparaît sur le tableau de bord du boss.
+
+> **Si le patron ne veut pas de compte dans le nuage :** laissez le dossier par défaut et branchez une clé USB en permanence, avec le dossier de sauvegarde dessus (`E:\Sauvegardes SpeedLinge`). C'est moins pratique — il faut que la clé reste branchée — mais ça met quand même les données à l'abri d'un disque mort.
 
 ---
 

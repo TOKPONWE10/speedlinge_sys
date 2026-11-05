@@ -33,7 +33,13 @@ class ParametresController extends Controller
             'momo_code' => ['required', 'string', 'max:40'],
             'momo_beneficiaire' => ['nullable', 'string', 'max:80'],
             'signature' => ['required', 'string', 'max:80'],
-            'dossier_sauvegarde' => ['required', 'string', 'max:255'],
+            // Le dossier est vérifié sur-le-champ : une erreur de chemin ne doit pas
+            // se découvrir deux jours plus tard par le bandeau du tableau de bord.
+            'dossier_sauvegarde' => ['required', 'string', 'max:255', function ($attribut, $valeur, $echec) {
+                if ($raison = app(Sauvegarde::class)->raisonInutilisable((string) $valeur)) {
+                    $echec($raison);
+                }
+            }],
             'fidelite_active' => ['required', 'boolean'],
             'fidelite_nombre' => ['required', 'integer', 'min:2', 'max:100'],
             'fidelite_remise' => ['required', 'integer', 'min:1', 'max:100'],

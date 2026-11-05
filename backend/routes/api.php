@@ -31,16 +31,18 @@ Route::middleware('employe')->group(function () {
     Route::get('/clients', [ClientController::class, 'index']);
     Route::get('/clients/{client}', [ClientController::class, 'show']);
 
-    // L'accueil note ce qui entre et ce qui sort ; la liste des produits appartient au propriétaire.
+    // L'accueil signale qu'un produit se termine ; la liste appartient au propriétaire.
     Route::get('/stock', [StockController::class, 'index']);
-    Route::get('/stock/{article}/mouvements', [StockController::class, 'mouvements']);
-    Route::post('/stock/{article}/mouvements', [StockController::class, 'mouvement']);
+    Route::get('/stock/{article}/signalements', [StockController::class, 'signalements']);
+    Route::post('/stock/{article}/signaler', [StockController::class, 'signaler']);
 
     // Gestion : réservé au propriétaire.
     Route::middleware('proprietaire')->group(function () {
         Route::post('/stock', [StockController::class, 'store']);
         Route::put('/stock/{article}', [StockController::class, 'update']);
         Route::delete('/stock/{article}', [StockController::class, 'destroy']);
+        // Racheter le produit et clôturer le signalement, c'est l'affaire du propriétaire.
+        Route::post('/stock/{article}/regler', [StockController::class, 'regler']);
 
         Route::get('/statistiques', [StatistiquesController::class, 'index']);
 

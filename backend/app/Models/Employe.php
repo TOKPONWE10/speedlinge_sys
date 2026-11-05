@@ -35,9 +35,10 @@ class Employe extends Model
         return $this->role === 'owner';
     }
 
+    /** Un profil sans code enregistré ne peut pas se connecter : le code est toujours exigé. */
     public function verifierPin(?string $pin): bool
     {
-        return $this->pin === null || ($pin !== null && Hash::check($pin, $this->pin));
+        return $this->pin !== null && $pin !== null && Hash::check($pin, $this->pin);
     }
 
     /** Calcule les initiales à partir du nom ("Koffi Dossou" → "KD"). */
