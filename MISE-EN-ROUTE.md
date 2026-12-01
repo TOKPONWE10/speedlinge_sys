@@ -78,6 +78,21 @@ Double-cliquez sur **`demarrer.bat`**.
 
 ✅ **C'est bon si** vous voyez le tableau de bord avec des commandes de démonstration.
 
+### Poser l'icône sur le bureau
+
+Fermez la fenêtre noire, puis double-cliquez sur **`installer-raccourci.bat`** et répondez `O`.
+
+Deux icônes apparaissent sur le bureau :
+
+| Icône | |
+|---|---|
+| **SpeedLinge** (S orange) | Ouvre l'application. Le serveur démarre en arrière-plan, sans fenêtre noire. |
+| **Arreter SpeedLinge** (carré orange) | Arrête le serveur sans éteindre l'ordinateur. Rarement utile. |
+
+✅ **C'est bon si** un double-clic sur **SpeedLinge** ouvre une fenêtre sans barre d'adresse ni onglets, en quelques secondes.
+
+> C'est cette icône que l'employé utilisera tous les matins. Gardez `demarrer.bat` : si un jour l'icône ne fait rien, lui affichera la raison exacte dans sa fenêtre noire.
+
 ---
 
 ## Étape 5 — Répétition générale *(à faire maintenant, pas après)*

@@ -133,7 +133,19 @@ npm run build
 
 ### Démarrer
 
-Chaque matin, **double-cliquez sur `demarrer.bat`**.
+Chaque matin, **double-cliquez sur l'icône `SpeedLinge`** posée sur le bureau.
+
+- Le serveur démarre en arrière-plan, **sans fenêtre noire**, et SpeedLinge s'ouvre dans une fenêtre d'application : ni barre d'adresse, ni onglets.
+- Si le serveur tourne déjà, un second double-clic rouvre simplement la fenêtre — il ne lance pas un deuxième serveur.
+- Pour arrêter SpeedLinge sans éteindre l'ordinateur : l'icône **`Arreter SpeedLinge`** (carré orange). Éteindre le PC l'arrête de toute façon.
+
+Les icônes se posent une fois pour toutes avec **`installer-raccourci.bat`** (le même fichier sert à les retirer).
+
+> Les adresses pour la tablette et pour le propriétaire à distance restent affichées par `demarrer.bat`, qui sert aussi à diagnostiquer : si l'icône ne fait rien, lancez-le, la fenêtre noire dira pourquoi.
+
+### Démarrer en mode fenêtre visible
+
+**Double-cliquez sur `demarrer.bat`.**
 
 - Une fenêtre noire s'ouvre : **ne la fermez pas** tant que la boutique est ouverte. Vous pouvez la **réduire** (bouton « − »), elle continue de travailler.
 - Le navigateur s'ouvre automatiquement sur SpeedLinge : c'est le poste de l'accueil, rien d'autre à faire.
@@ -400,8 +412,10 @@ Sys_SpeedLinge/
 ├── backend/     Laravel 12 — API REST + base SQLite, sert aussi l'interface compilée
 ├── frontend/    React 19 + Vite + Tailwind CSS 4
 ├── .vscode/     Tâches VS Code (serveurs, tests, compilation) et extensions conseillées
+├── bureau/      Icônes et lanceur sans fenêtre noire (SpeedLinge.vbs, arrêt, .ico)
 ├── installer.bat
-├── demarrer.bat
+├── demarrer.bat                Démarrage visible — sert aussi au diagnostic
+├── installer-raccourci.bat     Pose ou retire les icônes du bureau
 ├── demarrage-automatique.bat   Raccourci dans le dossier Démarrage de Windows
 ├── MISE-EN-ROUTE.md            Les 13 étapes de l'installation en boutique
 └── README.md
