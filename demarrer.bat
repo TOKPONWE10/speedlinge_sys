@@ -9,6 +9,14 @@ if not exist public\app\index.html (
     exit /b 1
 )
 
+rem Depuis "preparer-ce-poste.bat", le serveur demarre tout seul avec
+rem l'ordinateur. Ce fichier ne sert alors qu'a lire les adresses : il ne
+rem doit pas essayer de demarrer un second serveur sur le meme port.
+set "DEJA=non"
+netstat -an | findstr /c:":8000" | findstr /i /c:"LISTENING" >nul 2>&1
+if not errorlevel 1 set "DEJA=oui"
+if "%DEJA%"=="oui" title SpeedLinge - Adresses et diagnostic
+
 echo.
 echo  ==========================================
 echo    SpeedLinge est en marche
@@ -73,6 +81,18 @@ if "%INTERNET%"=="oui" (
 echo.
 echo  ------------------------------------------
 echo.
+
+if "%DEJA%"=="oui" (
+    echo  SpeedLinge tournait deja : il a demarre tout seul avec
+    echo  l'ordinateur. Cette fenetre n'a servi qu'a afficher les
+    echo  adresses ci-dessus.
+    echo.
+    echo  Vous pouvez la fermer : cela n'arrete rien.
+    echo.
+    pause
+    exit /b 0
+)
+
 echo  Laissez cette fenetre ouverte pendant la journee.
 echo  Vous pouvez la reduire, elle continue de travailler.
 echo  Pour arreter SpeedLinge : fermez cette fenetre.

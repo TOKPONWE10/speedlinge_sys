@@ -133,15 +133,17 @@ npm run build
 
 ### Démarrer
 
-Chaque matin, **double-cliquez sur l'icône `SpeedLinge`** posée sur le bureau.
+**Rien à faire.** L'ordinateur de la boutique s'allume, et SpeedLinge s'ouvre tout seul dans une fenêtre d'application : ni barre d'adresse, ni onglets, ni fenêtre noire.
 
-- Le serveur démarre en arrière-plan, **sans fenêtre noire**, et SpeedLinge s'ouvre dans une fenêtre d'application : ni barre d'adresse, ni onglets.
-- Si le serveur tourne déjà, un second double-clic rouvre simplement la fenêtre — il ne lance pas un deuxième serveur.
-- Pour arrêter SpeedLinge sans éteindre l'ordinateur : l'icône **`Arreter SpeedLinge`** (carré orange). Éteindre le PC l'arrête de toute façon.
+- Si la fenêtre a été fermée dans la journée, **un double-clic sur l'icône `SpeedLinge`** du bureau la rouvre. Fermer la fenêtre n'arrête pas le serveur : le propriétaire reste joignable depuis chez lui.
+- Deux double-clics de suite n'ouvrent pas deux fenêtres et ne lancent pas un second serveur.
+- Si le démarrage dépasse trois secondes, un message « SpeedLinge démarre, un instant… » s'affiche et se ferme tout seul.
 
-Les icônes se posent une fois pour toutes avec **`installer-raccourci.bat`** (le même fichier sert à les retirer).
+L'icône et le démarrage automatique s'installent en une fois avec **`preparer-ce-poste.bat`** (le même fichier sert à tout annuler).
 
-> Les adresses pour la tablette et pour le propriétaire à distance restent affichées par `demarrer.bat`, qui sert aussi à diagnostiquer : si l'icône ne fait rien, lancez-le, la fenêtre noire dira pourquoi.
+> **Il n'y a pas d'icône d'arrêt sur le bureau**, volontairement : un clic de trop couperait l'accès du propriétaire. Pour arrêter le serveur sans éteindre l'ordinateur — avant une mise à jour, par exemple — double-cliquez sur `bureau\Arreter SpeedLinge.vbs`, qui demande confirmation.
+
+> Les adresses pour la tablette et pour le propriétaire à distance restent affichées par `demarrer.bat`, qui sert aussi à diagnostiquer : si l'icône ne fait rien, lancez-le, la fenêtre noire dira pourquoi. Quand le serveur tourne déjà, il affiche les adresses et s'arrête là, sans rien relancer.
 
 ### Démarrer en mode fenêtre visible
 
@@ -153,7 +155,7 @@ Les icônes se posent une fois pour toutes avec **`installer-raccourci.bat`** (l
 
 Pour arrêter SpeedLinge le soir : fermez la fenêtre noire.
 
-**Pour ne plus y penser :** double-cliquez une fois sur **`demarrage-automatique.bat`** et répondez `O`. SpeedLinge démarrera alors tout seul à chaque allumage de l'ordinateur, en fenêtre réduite dans la barre des tâches. C'est recommandé, car le propriétaire ne peut se connecter à distance que si cet ordinateur est allumé **et** SpeedLinge démarré. Le même fichier sert à désactiver le démarrage automatique.
+Ce mode n'est plus nécessaire au quotidien : il sert à lire les adresses réseau et à voir les erreurs en clair. Le démarrage automatique, lui, est posé par `preparer-ce-poste.bat`.
 
 > Réglez aussi Windows pour que l'ordinateur ne se mette **jamais en veille** : *Paramètres → Système → Alimentation → Écran et veille → « Jamais »* (pour la mise en veille, l'écran peut s'éteindre). Un ordinateur en veille coupe l'accès du propriétaire.
 
@@ -370,10 +372,10 @@ Dans **Paramètres → Sauvegarde automatique**, le propriétaire voit la date d
 
 ### Restaurer une sauvegarde
 
-1. Fermez SpeedLinge (la fenêtre noire).
+1. Arrêtez SpeedLinge : `bureau\Arreter SpeedLinge.vbs`, et confirmez.
 2. Ouvrez `Documents\Sauvegardes SpeedLinge` et copiez le fichier voulu (le nom contient la date).
 3. Collez-le dans `backend\database`, puis renommez-le **`database.sqlite`** (remplacez l'ancien).
-4. Relancez `demarrer.bat`.
+4. Rouvrez SpeedLinge avec l'icône du bureau.
 
 ### Mettre les copies hors de la boutique
 
@@ -392,7 +394,7 @@ Le dossier saisi est **vérifié à l'enregistrement** : SpeedLinge le crée s'i
 | `php` n'est pas reconnu | PHP n'est pas installé ou pas dans le « PATH ». Avec XAMPP, ajoutez `C:\xampp\php` à la variable d'environnement PATH, puis rouvrez l'invite de commandes. |
 | « could not find driver » | L'extension SQLite n'est pas activée : voir la note de la [section 1](#1-ce-quil-faut-installer-une-seule-fois). |
 | La page affiche « L'interface n'est pas encore compilée » | Dans le dossier `frontend`, lancez `npm run build`. |
-| Bandeau rouge « Serveur injoignable » | La fenêtre noire a été fermée, l'ordinateur est en veille, ou la tablette n'est plus sur le Wi-Fi. Relancez `demarrer.bat`. |
+| Bandeau rouge « Serveur injoignable » | L'ordinateur de la boutique est éteint ou en veille, le serveur a été arrêté, ou la tablette n'est plus sur le Wi-Fi. Rallumer l'ordinateur suffit : SpeedLinge repart tout seul. |
 | « Session expirée. Reconnectez-vous » | Le code de l'employé a été changé, son profil désactivé, ou l'appareil n'a pas servi depuis 30 jours : se reconnecter avec le code. |
 | « Trop d'essais » | 5 codes faux de suite : attendre une minute. Code oublié : le propriétaire le change dans *Paramètres* (ou `php artisan speedlinge:pin`). |
 | Un profil « sans code » dans Paramètres | Profil créé avant l'arrivée des codes PIN : cliquez *Modifier* et donnez-lui un code. |
@@ -412,11 +414,10 @@ Sys_SpeedLinge/
 ├── backend/     Laravel 12 — API REST + base SQLite, sert aussi l'interface compilée
 ├── frontend/    React 19 + Vite + Tailwind CSS 4
 ├── .vscode/     Tâches VS Code (serveurs, tests, compilation) et extensions conseillées
-├── bureau/      Icônes et lanceur sans fenêtre noire (SpeedLinge.vbs, arrêt, .ico)
+├── bureau/      Lanceur sans fenêtre noire (SpeedLinge.vbs, arrêt, icône, raccourcis)
 ├── installer.bat
-├── demarrer.bat                Démarrage visible — sert aussi au diagnostic
-├── installer-raccourci.bat     Pose ou retire les icônes du bureau
-├── demarrage-automatique.bat   Raccourci dans le dossier Démarrage de Windows
+├── demarrer.bat                Démarrage visible — sert aux adresses et au diagnostic
+├── preparer-ce-poste.bat       Icône du bureau + démarrage automatique (ou les retire)
 ├── MISE-EN-ROUTE.md            Les 13 étapes de l'installation en boutique
 └── README.md
 ```

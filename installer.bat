@@ -44,7 +44,10 @@ if errorlevel 1 goto erreur
 
 echo.
 echo  Installation terminee !
-echo  Double-cliquez sur "demarrer.bat" pour lancer SpeedLinge.
+echo.
+echo  Etape suivante : double-cliquez sur "preparer-ce-poste.bat".
+echo  SpeedLinge s'ouvrira alors tout seul a chaque allumage du PC,
+echo  et l'employe n'aura plus rien a lancer.
 echo.
 pause
 exit /b 0

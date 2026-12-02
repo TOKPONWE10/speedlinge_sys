@@ -68,30 +68,24 @@ Dans `C:\SpeedLinge`, **double-cliquez sur `installer.bat`** et laissez tourner 
 
 ---
 
-## Étape 4 — Premier démarrage
+## Étape 4 — Préparer l'ordinateur, puis ouvrir SpeedLinge
 
-Double-cliquez sur **`demarrer.bat`**.
+Double-cliquez sur **`preparer-ce-poste.bat`** et répondez `O`.
 
-- Une fenêtre noire s'ouvre : **ne la fermez pas**.
-- Le navigateur s'ouvre tout seul sur l'écran de connexion.
-- Connectez-vous en **BOSS**, code `1234`.
+Ce fichier fait deux choses, une fois pour toutes :
 
-✅ **C'est bon si** vous voyez le tableau de bord avec des commandes de démonstration.
+- il pose une icône **SpeedLinge** sur le bureau ;
+- il fait ouvrir SpeedLinge **tout seul à chaque allumage** de cet ordinateur.
 
-### Poser l'icône sur le bureau
+Double-cliquez ensuite sur l'icône **SpeedLinge**, puis connectez-vous en **BOSS**, code `1234`.
 
-Fermez la fenêtre noire, puis double-cliquez sur **`installer-raccourci.bat`** et répondez `O`.
+✅ **C'est bon si** SpeedLinge s'ouvre en quelques secondes dans une fenêtre **sans barre d'adresse ni onglets**, et si vous voyez le tableau de bord avec des commandes de démonstration.
 
-Deux icônes apparaissent sur le bureau :
-
-| Icône | |
-|---|---|
-| **SpeedLinge** (S orange) | Ouvre l'application. Le serveur démarre en arrière-plan, sans fenêtre noire. |
-| **Arreter SpeedLinge** (carré orange) | Arrête le serveur sans éteindre l'ordinateur. Rarement utile. |
-
-✅ **C'est bon si** un double-clic sur **SpeedLinge** ouvre une fenêtre sans barre d'adresse ni onglets, en quelques secondes.
-
-> C'est cette icône que l'employé utilisera tous les matins. Gardez `demarrer.bat` : si un jour l'icône ne fait rien, lui affichera la raison exacte dans sa fenêtre noire.
+> **Ce que l'employé aura à faire : rien.** L'ordinateur s'allume, SpeedLinge s'ouvre. L'icône ne sert qu'à rouvrir la fenêtre si elle a été fermée dans la journée : la fermer n'arrête pas le système, et le boss reste joignable depuis chez lui.
+>
+> Il n'y a **pas** d'icône pour arrêter SpeedLinge, volontairement : un clic de trop couperait l'accès du boss. Pour l'arrêter vraiment, avant une mise à jour par exemple, le fichier `bureau\Arreter SpeedLinge.vbs` est là, et il demande confirmation.
+>
+> `demarrer.bat` ne sert plus qu'à vous : il affiche les adresses réseau, et la raison exacte si un jour l'icône ne répond pas.
 
 ---
 
@@ -123,10 +117,10 @@ C'est ce qui permet au boss d'entrer dans le système depuis chez lui, **sans ex
 1. Téléchargez Tailscale (version Windows) sur [tailscale.com/download](https://tailscale.com/download) et installez-le.
 2. Lancez-le et connectez-vous, par exemple avec un compte Google. **Retenez bien ce compte : le même servira sur la tablette.**
 3. Dans les réglages de Tailscale, activez **« Run unattended »**, pour que la liaison tienne même sans personne devant l'ordinateur.
-4. Fermez la fenêtre noire de SpeedLinge, puis relancez **`demarrer.bat`**.
+4. Double-cliquez sur **`demarrer.bat`** : il affiche les adresses du poste sans rien arrêter.
 5. Si Windows demande d'autoriser PHP sur un nouveau réseau : cochez **« Réseaux privés »** et acceptez.
 
-✅ **C'est bon si** la fenêtre noire affiche maintenant, sous « Acces du proprietaire », une adresse du type `http://100.x.x.x:8000` et la ligne `Internet : OK`.
+✅ **C'est bon si** la fenêtre affiche, sous « Acces du proprietaire », une adresse du type `http://100.x.x.x:8000` et la ligne `Internet : OK`. Fermez-la ensuite : cela n'arrête pas SpeedLinge.
 
 **Notez cette adresse sur un papier**, vous en avez besoin à l'étape suivante.
 
@@ -160,19 +154,18 @@ Le compte WhatsApp de SpeedLinge sert à écrire aux clients. Pour que **l'emplo
 
 ---
 
-## Étape 9 — L'ordinateur doit rester joignable
+## Étape 9 — L'ordinateur ne doit pas s'endormir
 
-Le boss ne peut se connecter que si l'ordinateur de la boutique est **allumé, réveillé, et SpeedLinge démarré**.
+Le boss ne peut se connecter que si l'ordinateur de la boutique est **allumé et réveillé**. Le démarrage automatique de SpeedLinge, lui, est déjà en place depuis l'étape 4.
 
-1. Double-cliquez sur **`demarrage-automatique.bat`** et répondez `O`.
-   SpeedLinge se lancera désormais tout seul à chaque allumage.
-2. *Paramètres Windows → Système → Alimentation → Écran et veille* :
-   - « Mettre mon appareil en veille après » → **Jamais**
-   - (l'écran peut s'éteindre, ce n'est pas gênant)
+*Paramètres Windows → Système → Alimentation → Écran et veille* :
+
+- « Mettre mon appareil en veille après » → **Jamais**
+- l'écran, lui, peut s'éteindre : ce n'est pas gênant
 
 **Test :** redémarrez l'ordinateur et attendez une minute sans rien toucher.
 
-✅ **C'est bon si** SpeedLinge est reparti tout seul (fenêtre réduite dans la barre des tâches) et si la tablette du boss arrive à se connecter.
+✅ **C'est bon si** la fenêtre SpeedLinge est revenue toute seule, sans que personne n'ait rien lancé, et si la tablette du boss arrive à se connecter.
 
 ---
 
@@ -180,7 +173,7 @@ Le boss ne peut se connecter que si l'ordinateur de la boutique est **allumé, r
 
 ⚠️ **C'est le vrai départ. Cette commande efface tout : les fausses commandes, les faux clients, et aussi votre dépôt d'essai.** Ne la lancez qu'une fois, quand tout le reste fonctionne.
 
-1. Fermez la fenêtre noire de SpeedLinge.
+1. Arrêtez SpeedLinge : double-cliquez sur `bureau\Arreter SpeedLinge.vbs` et confirmez.
 2. Touche Windows → `cmd` → Entrée.
 3. Tapez :
 
@@ -192,7 +185,7 @@ cd C:\SpeedLinge\backend
 php artisan migrate:fresh --seeder=EssentielSeeder
 ```
 
-4. Relancez `demarrer.bat`.
+4. Rouvrez SpeedLinge avec l'icône du bureau.
 
 ✅ **C'est bon si** le tableau de bord est vide : 0 commande, 0 client, et les quatre colonnes sont vides.
 
@@ -281,7 +274,7 @@ Le premier vrai client peut arriver.
 
 ### Chaque matin
 
-Rien à faire : SpeedLinge démarre tout seul avec l'ordinateur (étape 9). Vérifiez juste que la fenêtre noire est bien là, dans la barre des tâches.
+Rien à faire : l'ordinateur s'allume, SpeedLinge s'ouvre. Si quelqu'un a fermé la fenêtre, l'icône du bureau la rouvre.
 
 ### Pendant la première semaine, notez trois choses
 
@@ -299,8 +292,9 @@ Ces trois réponses décideront des prochaines améliorations : un reçu de dép
 
 | Problème | Quoi faire |
 |---|---|
-| La fenêtre noire s'est fermée | Relancez `demarrer.bat`. Aucune donnée n'est perdue. |
-| « Serveur injoignable » sur la tablette | L'ordinateur est éteint, en veille, ou la fenêtre noire est fermée. |
+| La fenêtre SpeedLinge a été fermée | Double-cliquez sur l'icône du bureau. Aucune donnée n'est perdue. |
+| L'icône ne fait rien | Lancez `demarrer.bat` : il affiche la raison en clair. |
+| « Serveur injoignable » sur la tablette | L'ordinateur de la boutique est éteint ou en veille. |
 | La tablette ne se connecte plus de l'extérieur | Ouvrez Tailscale sur les deux appareils et vérifiez qu'ils sont connectés au **même compte**. |
 | Un employé ne peut plus se connecter | Après 5 codes faux, le profil est bloqué **une minute**. Attendez, puis réessayez. |
 | Le total d'un dépôt est faux | *Paramètres → Tarifs*. Les commandes déjà enregistrées gardent leur ancien prix. |
